@@ -1,0 +1,91 @@
+# All version numbers come from .env. ":?" aborts with an error if one is missing.
+services:
+  php-fpm:
+    image: docker-ojs/php-fpm:${OJS_VERSION:?}-php${PHP_VERSION:?}-alpine${PHP_FPM_ALPINE_VERSION:?}
+    build:
+      context: docker-images/php-fpm
+      args:
+        OJS_VERSION: ${OJS_VERSION:?}
+        PHP_VERSION: ${PHP_VERSION:?}
+        COMPOSER_VERSION: ${COMPOSER_VERSION:?}
+        ALPINE_VERSION: ${PHP_FPM_ALPINE_VERSION:?}
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    volumes:
+      # See README.md on how to create this file. Without it, the container doesn't start.
+      - type: bind
+        source: ./config.inc.php
+        target: /var/www/html/config.inc.php
+        bind:
+          create_host_path: false
+      # Submissions and other private files
+      - ojs-files:/var/www/files
+      # Logos, images etc. uploaded on the OJS website
+      - ojs-public:/var/www/html/public
+
+  lighttpd:
+    image: docker-ojs/lighttpd:${LIGHTTPD_VERSION:?}-alpine${LIGHTTPD_ALPINE_VERSION:?}-ojs${OJS_VERSION:?}
+    build:
+      context: docker-images/lighttpd
+      additional_contexts:
+        php-fpm: service:php-fpm
+      args:
+        LIGHTTPD_VERSION: ${LIGHTTPD_VERSION:?}
+        ALPINE_VERSION: ${LIGHTTPD_ALPINE_VERSION:?}
+    depends_on:
+      php-fpm:
+        condition: service_started
+        # lighttpd only looks up the address of the PHP-FPM container when it starts.
+        restart: true
+    environment:
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:?}
+    ports:
+      - ${OJS_LISTEN:?}:8080
+    volumes:
+      - type: volume
+        source: ojs-public
+        target: /var/www/html/public
+        read_only: true
+        volume:
+          # Docker must not fill the new volume from this image, but from the PHP-FPM image.
+          nocopy: true
+
+  # Only reachable from the other containers, as "mariadb" on port 3306.
+  mariadb:
+    image: docker-ojs/mariadb:${MARIADB_VERSION:?}-alpine${MARIADB_ALPINE_VERSION:?}
+    build:
+      context: docker-images/mariadb
+      args:
+        MARIADB_VERSION: ${MARIADB_VERSION:?}
+        MARIADB_SCRIPTS_COMMIT: ${MARIADB_SCRIPTS_COMMIT:?}
+        ALPINE_VERSION: ${MARIADB_ALPINE_VERSION:?}
+    # These only have an effect on the first start, when the database is created.
+    environment:
+      MARIADB_DATABASE: ojs
+      MARIADB_USER: ojs
+      MARIADB_PASSWORD_FILE: /run/secrets/db_password
+      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+      # Update the system tables when the MariaDB version changes.
+      MARIADB_AUTO_UPGRADE: 1
+    secrets:
+      - db_password
+      - db_root_password
+    volumes:
+      - db-data:/var/lib/mysql
+      # To store the database in a folder instead, replace the line above with this one:
+      # - ./data/mariadb:/var/lib/mysql
+    # Leave enough time to write all data before the container is stopped.
+    stop_grace_period: 1m
+
+volumes:
+  db-data:
+  ojs-files:
+  ojs-public:
+
+# See README.md on how to create these files.
+secrets:
+  db_password:
+    file: secrets/db_password.txt
+  db_root_password:
+    file: secrets/db_root_password.txt
