@@ -18,4 +18,3 @@ The application consists of three containers, all based on [Alpine Linux](https:
 - [Setting up the database](database.md): passwords, storage, backups and updates
 - [Adding plugins](plugins.md): as part of the image, or from a folder
 - [Using the development tools](development.md): catch emails and view the database
-- [Editing this documentation](contributing.md): preview and publish changes
