@@ -1,0 +1,25 @@
+# Additional tools for development. Use it together with docker-compose.yml, see README.md:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+# Don't use it on a public server: Mailpit shows all emails without a login.
+services:
+  # Catches all emails from OJS instead of delivering them. OJS has to be configured to use
+  # it, see README.md. The emails are gone when the container is removed.
+  mailpit:
+    container_name: ojs-mailpit
+    image: axllent/mailpit:v${MAILPIT_VERSION:?}
+    ports:
+      # Only the website. OJS reaches the mail server directly, as "mailpit" on port 1025.
+      - ${MAILPIT_LISTEN:?}:8025
+
+  phpmyadmin:
+    container_name: ojs-phpmyadmin
+    image: linuxserver/phpmyadmin:${PHPMYADMIN_VERSION:?}
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      # No PMA_USER and PMA_PASSWORD on purpose: phpMyAdmin then asks for a login, instead of
+      # giving everyone who can open it access to the database.
+      PMA_HOST: mariadb
+    ports:
+      - ${PHPMYADMIN_LISTEN:?}:80
