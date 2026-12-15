@@ -61,6 +61,11 @@ Then open http://127.0.0.1:8080 and fill in the form. The [installation page](ht
 - [Setting up the database](https://fpodschwadek.github.io/docker-ojs/database/): passwords, storage, backups and updates
 - [Adding plugins](https://fpodschwadek.github.io/docker-ojs/plugins/)
 - [Using the development tools](https://fpodschwadek.github.io/docker-ojs/development/)
-- [Editing this documentation](https://fpodschwadek.github.io/docker-ojs/contributing/)
 
 The source files are in the [`docs`](docs) folder.
+
+## Licence
+
+This project is licensed under the [European Union Public Licence (EUPL) 1.2](LICENCE.txt).
+
+This applies to the files in this repository. The software in the Docker images, such as OJS (GNU GPL v3), PHP, MariaDB and lighttpd, has its own licences, and so do any plugins you add.

@@ -1,4 +1,4 @@
-# Documentation website. See docs/contributing.md for how to preview and publish it.
+# Documentation website. docker-compose.docs.yml previews it, .github/workflows/docs.yml publishes it.
 site_name: OJS Docker application
 site_description: Documentation for a Docker application that runs Open Journal Systems (OJS)
 site_url: https://fpodschwadek.github.io/docker-ojs/
