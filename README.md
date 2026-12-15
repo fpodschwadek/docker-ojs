@@ -6,9 +6,23 @@ Please note that this is not the official OJS Docker application you can find at
 
 ## Why does this exist?
 
-If there is an official PKP Docker image for OJS, why do we need this? The short answer is, you may not. 
+If there is an official PKP Docker image for OJS, why do we need this? The short answer is, you may not.
 
-[more explanatory blurb here later]
+The reason this exists is that I am an opinionated grumpy old developer who easily gets impatient when community-driven developments take longer than a certain amount of time. 
+
+This application provides a fast, robust OJS instance with components best suitable (in my view) for a modern Docker application: lightweight containers based on [Alpine Linux](https://www.alpinelinux.org/), a [lighttpd web server](https://www.lighttpd.net/), [PHP-FPM](https://www.php.net/manual/en/install.fpm.php), and a [MariaDB database](https://mariadb.com/).
+
+### Can you use this for development?
+
+Yes. For development, you can mount plugins into the PHP-FPM container.
+
+### Can you use this for production?
+
+Absolutely. 
+
+Note that you will have to set up a proxy server in front of the Docker application and that the proxy server will have to handle most of the tasks relevant for safety and security (rate limiting, bot filtering etc). 
+
+I will not provide details here on how this is best done. Check the internet for this or ask a trustworthy AI of your choice.
 
 ## How to use this?
 
@@ -20,24 +34,27 @@ You need Docker with Docker Compose. All commands are run in the folder with `do
 
 2. Build the images:
 
-   ```sh
-   docker compose build
-   ```
+```sh
+docker compose build
+```
 
 3. Create the configuration file for OJS. The second command allows the OJS installer to change it:
 
-   ```sh
-   docker run --rm "$(docker compose config --images | grep php-fpm)" create-config > config.inc.php
-   chmod 666 config.inc.php
-   ```
+```sh
+docker run --rm "$(docker compose config --images | grep php-fpm)" create-config > config.inc.php
+```
+
+```sh
+chmod 666 config.inc.php
+```
 
 4. Start everything:
 
-   ```sh
-   docker compose up -d
-   ```
+```sh
+docker compose up -d
+```
 
-5. Open http://127.0.0.1:8080 and fill in the form. You need these values:
+5. Open http://127.0.0.1:8080 and fill in the form. You need these values for the upload directory and the database settings:
 
    | Setting | Value |
    |---|---|
@@ -50,11 +67,11 @@ You need Docker with Docker Compose. All commands are run in the folder with `do
 
 6. After the installation, protect the configuration file from changes:
 
-   ```sh
-   chmod 644 config.inc.php
-   ```
+```sh
+chmod 644 config.inc.php
+```
 
-   The file contains the database password, and other users of the same computer can read it. If that is a problem, protect the folder it is in, e.g. with `chmod 700`.
+The file contains the database password and other users of the same host machine can read it. If that is a problem, protect the *folder* it is in, e.g. with `chmod 700`.
 
 The container has no mail server, so enter your SMTP server in the `[email]` section of `config.inc.php`.
 
@@ -70,22 +87,22 @@ Versions, the port and the proxy are set in `.env`. After changing them, run `do
 
 ### Using your own domain and HTTPS
 
-The web server only accepts connections from the same computer, and doesn't offer HTTPS. Leave this to a proxy such as Caddy, Traefik or nginx, which forwards the requests to `127.0.0.1:8080`.
+The web server only accepts connections from the same host machine (your development computer or production server) and doesn't offer HTTPS itself. Handling HTTPS (and other essential features such as rate limiting) is a job for a proxy such as [Caddy](https://caddyserver.com/), [Traefik](https://traefik.io/traefik) or [nginx](https://nginx.org/), which forwards the requests to `127.0.0.1:8080`.
 
-1. The proxy has to pass on the original `Host` header, and send the headers `X-Forwarded-For` and `X-Forwarded-Proto`. Caddy and Traefik do this by default.
+1. The proxy must pass on the original `Host` header, and send the headers `X-Forwarded-For` and `X-Forwarded-Proto`. Caddy and Traefik do this by default.
 
 2. Enter the IP address of the proxy as `TRUSTED_PROXIES` in `.env`, and run `docker compose up -d`. To find the right address, open a page through the proxy and run `docker compose logs lighttpd`. It is the first address in the line.
 
-   Use the exact address instead of a range. If the address of a visitor is in the same range, OJS doesn't recognise HTTPS. If your proxy runs in a container, give it a fixed address.
+Use the exact address instead of a range. If the address of a visitor is in the same range, OJS doesn't recognise HTTPS. If your proxy runs in a container, give it a fixed address.
 
 3. Change the address in `config.inc.php` and [restart PHP-FPM](#changing-the-configuration). If `allowed_hosts` is wrong, OJS answers with "Server host not allowed":
 
-   ```ini
-   base_url = "https://journal.example.org"
-   allowed_hosts = '["journal.example.org"]'
-   ```
+```ini
+base_url = "https://journal.example.org"
+allowed_hosts = '["journal.example.org"]'
+```
 
-Some proxies compress all pages. Turn this off for HTML, because OJS pages contain security tokens that could be found out this way. CSS, JavaScript etc. are already compressed by lighttpd.
+Some proxies compress all pages. Turn this off for HTML, because OJS pages contain security tokens that could be found out this way. CSS, JavaScript etc. are already compressed by the lighttpd server that is part of the application.
 
 If you want addresses without `index.php`, set `restful_urls = On` in `config.inc.php`. The web server is already prepared for this. Journals can't use the paths `js`, `lib`, `plugins`, `public`, `styles` and `templates` then.
 
@@ -95,7 +112,7 @@ The application comes with its own MariaDB image. It works like the [official Ma
 
 #### Set the passwords
 
-Before the first start, create two files with passwords, one for OJS and one for the database administrator (`root`):
+Before the first start, create two files (`secrets/db_password.txt` and `secrets/db_root_password.txt`) with passwords, one for OJS and one for the database administrator (`root`). If you don't want to create them manually and are fine with with random passwords, you can create them like this on linuxoid systems:
 
 ```sh
 mkdir -m 700 secrets
@@ -106,13 +123,11 @@ mkdir -m 700 secrets
 )
 ```
 
-Git ignores this folder. The passwords are only used when the database is created, so changing the files later has no effect on an existing database.
+Git ignores the `secrets` folder. The passwords are only used when the database is created, so changing the files later has no effect on an existing database.
 
 #### Where the data is stored
 
-By default, the database is stored in a Docker volume called `db-data`. Submission files and uploaded images have their own volumes, `ojs-files` and `ojs-public`. They are kept when you stop, remove or update the containers.
-
-> **Warning:** `docker compose down -v` deletes all volumes, and all data with them.
+By default, the database is stored in a Docker volume called `db-data`. Submission files and uploaded images have their own volumes, `ojs-files` and `ojs-public`. These two folders are bind-mounted from the host machine and kept when you when the application containers are removed.
 
 If you prefer a folder on your computer or server for the database, replace the volume in `docker-compose.yml`, as shown in the comment there. Existing data isn't copied, so create a backup first and restore it afterwards.
 
