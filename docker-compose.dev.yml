@@ -1,9 +1,9 @@
-# Additional tools for development. Use it together with docker-compose.yml, see README.md:
+# Additional tools for development. Use it together with docker-compose.yml, see docs/development.md:
 #   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
 # Don't use it on a public server: Mailpit shows all emails without a login.
 services:
   # Catches all emails from OJS instead of delivering them. OJS has to be configured to use
-  # it, see README.md. The emails are gone when the container is removed.
+  # it, see docs/development.md. The emails are gone when the container is removed.
   mailpit:
     container_name: ojs-mailpit
     image: axllent/mailpit:v${MAILPIT_VERSION:?}

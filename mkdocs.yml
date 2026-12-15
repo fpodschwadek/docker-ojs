@@ -1,0 +1,69 @@
+# Documentation website. See docs/contributing.md for how to preview and publish it.
+site_name: OJS Docker application
+site_description: Documentation for a Docker application that runs Open Journal Systems (OJS)
+site_url: https://fpodschwadek.github.io/docker-ojs/
+repo_url: https://github.com/fpodschwadek/docker-ojs
+repo_name: fpodschwadek/docker-ojs
+edit_uri: edit/main/docs/
+
+# Avoid additional plugins: Material for MkDocs reaches its end of life on 5 May 2027, and its
+# successor Zensical can read this file, but doesn't support every plugin.
+plugins:
+  - search
+
+theme:
+  name: material
+  # Use the fonts of the visitor's system instead of loading them from Google.
+  font: false
+  icon:
+    repo: fontawesome/brands/github
+  features:
+    - content.action.edit
+    - content.code.copy
+    - navigation.footer
+    - navigation.top
+    - search.highlight
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: blue grey
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: blue grey
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+markdown_extensions:
+  - admonition
+  - pymdownx.highlight
+  # Needed for code blocks inside of lists
+  - pymdownx.superfences
+  # Turns plain addresses into links, as GitHub does
+  - pymdownx.magiclink
+  - toc:
+      permalink: true
+
+# Together with "--strict", broken links to pages and sections stop the build.
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+    absolute_links: warn
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn
+
+nav:
+  - Overview: index.md
+  - Installation: installation.md
+  - Configuration: configuration.md
+  - Domain and HTTPS: https.md
+  - Database: database.md
+  - Plugins: plugins.md
+  - Development tools: development.md

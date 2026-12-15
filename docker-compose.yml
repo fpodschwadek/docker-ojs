@@ -15,7 +15,7 @@ services:
         condition: service_healthy
     pull_policy: never
     volumes:
-      # See README.md on how to create this file. Without it, the container doesn't start.
+      # See docs/installation.md on how to create this file. Without it, the container doesn't start.
       - type: bind
         source: ./config.inc.php
         target: /var/www/html/config.inc.php
@@ -89,7 +89,7 @@ volumes:
   ojs-files:
   ojs-public:
 
-# See README.md on how to create these files.
+# See docs/database.md on how to create these files.
 secrets:
   db_password:
     file: secrets/db_password.txt

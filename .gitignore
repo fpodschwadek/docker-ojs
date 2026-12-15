@@ -4,4 +4,8 @@
 !.env
 !docker-compose.yml
 !docker-compose.dev.yml
+!docker-compose.docs.yml
+!mkdocs.yml
+!/docs/
+!/.github/
 !README.md

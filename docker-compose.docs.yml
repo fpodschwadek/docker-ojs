@@ -1,0 +1,14 @@
+# Builds and previews the documentation. It doesn't need the other Compose files:
+#   docker compose -f docker-compose.docs.yml up
+# The GitHub Action uses this file, too, so both always use the same version.
+name: docker-ojs-docs
+
+services:
+  docs:
+    image: squidfunk/mkdocs-material:${MKDOCS_MATERIAL_VERSION:?}
+    ports:
+      - 127.0.0.1:8000:8000
+    volumes:
+      # Only what is needed, because the project folder also contains passwords.
+      - ./mkdocs.yml:/docs/mkdocs.yml:ro
+      - ./docs:/docs/docs:ro

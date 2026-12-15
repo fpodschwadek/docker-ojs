@@ -1,0 +1,54 @@
+# Builds the documentation and publishes it on GitHub Pages. This requires "GitHub Actions" as
+# the source under Settings > Pages in the GitHub repository.
+name: Documentation
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - docs/**
+      - mkdocs.yml
+      - docker-compose.docs.yml
+      - .env
+      - .github/workflows/docs.yml
+  # Only check for errors, without publishing.
+  pull_request:
+    paths: *paths
+  # Allows starting it manually on the website.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the website
+        run: >
+          docker compose -f docker-compose.docs.yml run --rm
+          --volume "$PWD/site:/site"
+          docs build --strict --site-dir /site
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
+        with:
+          path: site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # Let a running deployment finish before the next one starts.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
