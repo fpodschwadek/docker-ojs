@@ -1,5 +1,6 @@
 *
 !Dockerfile
+!create-config.sh
 !install-plugins.sh
 !ojs.ini
 !plugins.txt

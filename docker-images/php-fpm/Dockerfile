@@ -87,6 +87,7 @@ RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
 COPY ojs.ini $PHP_INI_DIR/conf.d/ojs.ini
 
 COPY --from=composer /composer /usr/bin/composer
+COPY --chmod=0755 create-config.sh /usr/local/bin/create-config
 COPY --chmod=0755 register-plugins.php /usr/local/bin/register-plugins
 COPY --from=ojs /ojs /var/www/html
 

@@ -12,6 +12,83 @@ If there is an official PKP Docker image for OJS, why do we need this? The short
 
 ## How to use this?
 
+### Getting started
+
+You need Docker with Docker Compose. All commands are run in the folder with `docker-compose.yml`.
+
+1. Create the [passwords for the database](#set-the-passwords).
+
+2. Build the images:
+
+   ```sh
+   docker compose build
+   ```
+
+3. Create the configuration file for OJS. The second command allows the OJS installer to change it:
+
+   ```sh
+   docker run --rm "$(docker compose config --images | grep php-fpm)" create-config > config.inc.php
+   chmod 666 config.inc.php
+   ```
+
+4. Start everything:
+
+   ```sh
+   docker compose up -d
+   ```
+
+5. Open http://127.0.0.1:8080 and fill in the form. You need these values:
+
+   | Setting | Value |
+   |---|---|
+   | Directory for uploads | `/var/www/files` |
+   | Database driver | MariaDB |
+   | Host | `mariadb` |
+   | Username | `ojs` |
+   | Password | the content of `secrets/db_password.txt` |
+   | Database name | `ojs` |
+
+6. After the installation, protect the configuration file from changes:
+
+   ```sh
+   chmod 644 config.inc.php
+   ```
+
+   The file contains the database password, and other users of the same computer can read it. If that is a problem, protect the folder it is in, e.g. with `chmod 700`.
+
+The container has no mail server, so enter your SMTP server in the `[email]` section of `config.inc.php`.
+
+### Changing the configuration
+
+Restart PHP-FPM after every change of `config.inc.php`, otherwise OJS may keep using the old version:
+
+```sh
+docker compose restart php-fpm
+```
+
+Versions, the port and the proxy are set in `.env`. After changing them, run `docker compose up -d --build`.
+
+### Using your own domain and HTTPS
+
+The web server only accepts connections from the same computer, and doesn't offer HTTPS. Leave this to a proxy such as Caddy, Traefik or nginx, which forwards the requests to `127.0.0.1:8080`.
+
+1. The proxy has to pass on the original `Host` header, and send the headers `X-Forwarded-For` and `X-Forwarded-Proto`. Caddy and Traefik do this by default.
+
+2. Enter the IP address of the proxy as `TRUSTED_PROXIES` in `.env`, and run `docker compose up -d`. To find the right address, open a page through the proxy and run `docker compose logs lighttpd`. It is the first address in the line.
+
+   Use the exact address instead of a range. If the address of a visitor is in the same range, OJS doesn't recognise HTTPS. If your proxy runs in a container, give it a fixed address.
+
+3. Change the address in `config.inc.php` and [restart PHP-FPM](#changing-the-configuration). If `allowed_hosts` is wrong, OJS answers with "Server host not allowed":
+
+   ```ini
+   base_url = "https://journal.example.org"
+   allowed_hosts = '["journal.example.org"]'
+   ```
+
+Some proxies compress all pages. Turn this off for HTML, because OJS pages contain security tokens that could be found out this way. CSS, JavaScript etc. are already compressed by lighttpd.
+
+If you want addresses without `index.php`, set `restful_urls = On` in `config.inc.php`. The web server is already prepared for this. Journals can't use the paths `js`, `lib`, `plugins`, `public`, `styles` and `templates` then.
+
 ### Setting up the database
 
 The application comes with its own MariaDB image. It works like the [official MariaDB image](https://hub.docker.com/_/mariadb), but is based on Alpine and has settings for OJS. You can find them in `docker-images/mariadb/ojs.cnf`.
@@ -31,23 +108,13 @@ mkdir -m 700 secrets
 
 Git ignores this folder. The passwords are only used when the database is created, so changing the files later has no effect on an existing database.
 
-When you install OJS, enter the following values. OJS saves them in `config.inc.php`:
-
-| Setting | Value |
-|---|---|
-| Database driver | MariaDB |
-| Host | `mariadb` |
-| Username | `ojs` |
-| Password | the content of `secrets/db_password.txt` |
-| Database name | `ojs` |
-
 #### Where the data is stored
 
-By default, the database is stored in a Docker volume called `db-data`. It is kept when you stop, remove or update the containers.
+By default, the database is stored in a Docker volume called `db-data`. Submission files and uploaded images have their own volumes, `ojs-files` and `ojs-public`. They are kept when you stop, remove or update the containers.
 
-> **Warning:** `docker compose down -v` deletes the volume, and all data with it.
+> **Warning:** `docker compose down -v` deletes all volumes, and all data with them.
 
-If you prefer a folder on your computer or server, replace the volume in `docker-compose.yml`, as shown in the comment there. Existing data isn't copied, so create a backup first and restore it afterwards.
+If you prefer a folder on your computer or server for the database, replace the volume in `docker-compose.yml`, as shown in the comment there. Existing data isn't copied, so create a backup first and restore it afterwards.
 
 #### Back up and restore
 
@@ -63,7 +130,7 @@ Restore it. This replaces the tables in the database with those from the backup:
 docker compose exec -T mariadb sh -c 'mariadb -uojs -p"$(cat /run/secrets/db_password)" ojs' < backup.sql
 ```
 
-This only covers the database. For a complete backup, you also need `config.inc.php`, the files folder and the `public` folder of OJS.
+This only covers the database. For a complete backup, you also need `config.inc.php`, the submission files and the uploaded images. They are in the volumes `ojs-files` and `ojs-public`.
 
 #### Change the MariaDB version
 
@@ -92,10 +159,10 @@ The plugin also has to be complete. If it uses Composer or npm, use a release pa
    generic/myPlugin  https://example.org/myPlugin-1.0.0.0.tar.gz  <sha256>
    ```
 
-2. Build the image and restart the container:
+2. Build the images and restart the containers:
 
    ```sh
-   docker compose build php-fpm
+   docker compose build
    docker compose up -d
    ```
 
@@ -113,18 +180,23 @@ To update a plugin, change its URL and checksum and repeat these steps. Check wh
 
 #### Mount plugins
 
-1. Create a file called `docker-compose.override.yml` next to `docker-compose.yml`. Docker Compose loads it automatically, and Git ignores it, so it is the right place for your own settings. Add a line for each plugin:
+1. Create a file called `docker-compose.override.yml` next to `docker-compose.yml`. Docker Compose loads it automatically, and Git ignores it, so it is the right place for your own settings. Add a line for each plugin, both for PHP-FPM and for the web server:
 
    ```yaml
    services:
      php-fpm:
        volumes:
          - /path/to/myPlugin:/var/www/html/plugins/generic/myPlugin:ro
+     lighttpd:
+       volumes:
+         - /path/to/myPlugin:/var/www/html/plugins/generic/myPlugin:ro
    ```
 
-   `:ro` means that OJS can read the files, but not change them. The files must be readable for the user `www-data` (ID 82) in the container.
+   The web server only gives out CSS, JavaScript, images etc., not the source code.
 
-2. Restart the container:
+   `:ro` means that the containers can read the files, but not change them. The files must be readable for all users, because the containers use their own.
+
+2. Restart the containers:
 
    ```sh
    docker compose up -d
