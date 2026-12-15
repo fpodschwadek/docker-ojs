@@ -1,0 +1,27 @@
+# MariaDB settings for OJS. Everything not listed here uses the default value, especially
+# the settings that protect the data if the server crashes.
+
+[mariadbd]
+# Keep this empty! OJS uses the character set "utf8". By default, MariaDB understands this as
+# an old version with a maximum of 3 bytes per character, and OJS fails with an error if
+# someone enters an emoji or certain Chinese characters. Without the old mode, "utf8" means
+# full Unicode (utf8mb4). This has to be set before OJS is installed. It doesn't convert
+# existing tables.
+old_mode =
+
+# Same collation as in OJS (utf8_general_ci, see "collation" in config.inc.php).
+character_set_server = utf8mb4
+collation_server = utf8mb4_general_ci
+
+# Memory for tables and indexes, should ideally hold all data that is used frequently.
+# Increase it for large installations, especially if they have many usage statistics.
+innodb_buffer_pool_size = 256M
+
+# Maximum size of temporary tables in memory, e.g. for statistics. Both values belong
+# together, the lower one counts.
+tmp_table_size = 32M
+max_heap_table_size = 32M
+
+# Don't look up the host names of clients, same as in the official MariaDB image.
+skip_name_resolve = ON
+host_cache_size = 0

@@ -12,6 +12,67 @@ If there is an official PKP Docker image for OJS, why do we need this? The short
 
 ## How to use this?
 
+### Setting up the database
+
+The application comes with its own MariaDB image. It works like the [official MariaDB image](https://hub.docker.com/_/mariadb), but is based on Alpine and has settings for OJS. You can find them in `docker-images/mariadb/ojs.cnf`.
+
+#### Set the passwords
+
+Before the first start, create two files with passwords, one for OJS and one for the database administrator (`root`):
+
+```sh
+mkdir -m 700 secrets
+(
+  umask 077
+  openssl rand -hex 24 > secrets/db_password.txt
+  openssl rand -hex 24 > secrets/db_root_password.txt
+)
+```
+
+Git ignores this folder. The passwords are only used when the database is created, so changing the files later has no effect on an existing database.
+
+When you install OJS, enter the following values. OJS saves them in `config.inc.php`:
+
+| Setting | Value |
+|---|---|
+| Database driver | MariaDB |
+| Host | `mariadb` |
+| Username | `ojs` |
+| Password | the content of `secrets/db_password.txt` |
+| Database name | `ojs` |
+
+#### Where the data is stored
+
+By default, the database is stored in a Docker volume called `db-data`. It is kept when you stop, remove or update the containers.
+
+> **Warning:** `docker compose down -v` deletes the volume, and all data with it.
+
+If you prefer a folder on your computer or server, replace the volume in `docker-compose.yml`, as shown in the comment there. Existing data isn't copied, so create a backup first and restore it afterwards.
+
+#### Back up and restore
+
+Create a backup:
+
+```sh
+docker compose exec -T mariadb sh -c 'mariadb-dump -uojs -p"$(cat /run/secrets/db_password)" --single-transaction ojs' > backup.sql
+```
+
+Restore it. This replaces the tables in the database with those from the backup:
+
+```sh
+docker compose exec -T mariadb sh -c 'mariadb -uojs -p"$(cat /run/secrets/db_password)" ojs' < backup.sql
+```
+
+This only covers the database. For a complete backup, you also need `config.inc.php`, the files folder and the `public` folder of OJS.
+
+#### Change the MariaDB version
+
+Change `MARIADB_VERSION` and `MARIADB_ALPINE_VERSION` in `.env`, build the image and restart the containers. The database is upgraded automatically, which may take a moment. Create a backup first, because MariaDB doesn't support going back to an older version.
+
+#### Use an existing OJS database
+
+`ojs.cnf` makes sure that new databases support all Unicode characters, including emojis. Tables from an older OJS installation keep their previous character set, unless you convert them.
+
 ### Adding plugins
 
 The OJS installation in the PHP-FPM container comes with the default range of plugins installed. There are two ways to add further plugins (you can combine both if needed):
