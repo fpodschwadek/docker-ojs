@@ -1,0 +1,9 @@
+# Plugins to add to the image at build time, one per line:
+#
+# <category>/<name>  <URL of the release package (.tar.gz)>  <SHA-256 checksum>
+#
+# Category and name must match the version.xml file of the plugin. A plugin that already
+# comes with OJS is replaced. See README.md for more information.
+#
+# Example:
+# generic/myPlugin  https://example.org/myPlugin-1.0.0.0.tar.gz  9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
