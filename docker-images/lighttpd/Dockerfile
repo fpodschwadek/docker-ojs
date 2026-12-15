@@ -1,3 +1,6 @@
+# check=skip=InvalidDefaultArgInFrom
+# The line above has to stay first. It turns off a warning about the missing default versions.
+#
 # Versions are set in .env and passed in by docker-compose.yml. There are deliberately
 # no defaults here, so that .env stays the only place to edit them.
 ARG ALPINE_VERSION
