@@ -1,0 +1,6 @@
+/*
+!.gitignore
+!/docker-images/
+!.env
+!docker-compose.yml
+!README.md
