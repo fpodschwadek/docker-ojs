@@ -14,7 +14,15 @@ This application provides a fast, robust OJS instance with components best suita
 
 ### Can you use this for development?
 
-Yes. For development, you can mount plugins into the PHP-FPM container.
+Yes. For development, you can [mount plugins](#mount-plugins) into the PHP-FPM container.
+
+There are also two optional tools: [Mailpit](https://mailpit.axllent.org/) catches the emails OJS sends, and [phpMyAdmin](https://www.phpmyadmin.net/) lets you view and edit the database. To start them together with OJS, add `docker-compose.dev.yml` to the command:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+```
+
+You then find Mailpit at http://127.0.0.1:8025 and phpMyAdmin at http://127.0.0.1:8081. OJS needs a few settings before its emails go to Mailpit. See [Using the development tools](#using-the-development-tools) for these and for the phpMyAdmin login.
 
 ### Can you use this for production?
 
@@ -154,6 +162,43 @@ Change `MARIADB_VERSION` and `MARIADB_ALPINE_VERSION` in `.env`, build the image
 #### Use an existing OJS database
 
 `ojs.cnf` makes sure that new databases support all Unicode characters, including emojis. Tables from an older OJS installation keep their previous character set, unless you convert them.
+
+### Using the development tools
+
+`docker-compose.dev.yml` adds two tools that help with development:
+
+| Tool | Address | Purpose |
+|---|---|---|
+| [Mailpit](https://mailpit.axllent.org/) | http://127.0.0.1:8025 | Catches the emails OJS sends and displays them |
+| [phpMyAdmin](https://www.phpmyadmin.net/) | http://127.0.0.1:8081 | Shows and edits the database |
+
+Don't use them on a public server. Mailpit has no login, and its emails can contain links for resetting passwords.
+
+Start the application with both files:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+```
+
+Docker Compose doesn't load `docker-compose.override.yml` automatically if you use `-f`. If you have this file, e.g. for [mounted plugins](#mount-plugins), add `-f docker-compose.override.yml` at the end of the files.
+
+To avoid typing the file names every time, set them once per terminal session. After that, the usual `docker compose` commands include the tools:
+
+```sh
+export COMPOSE_FILE=docker-compose.yml:docker-compose.dev.yml
+```
+
+To send the emails to Mailpit, change these settings in the `[email]` section of `config.inc.php` and [restart PHP-FPM](#changing-the-configuration):
+
+```ini
+default = smtp
+smtp_server = mailpit
+smtp_port = 1025
+```
+
+Log in to phpMyAdmin as `ojs` with the password from `secrets/db_password.txt`, or as `root` with the one from `secrets/db_root_password.txt`.
+
+The versions and addresses of the tools are set in `.env`.
 
 ### Adding plugins
 
